@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026美加墨世界杯 · 赛事预测中心</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script>
+tailwind.config = {
+  theme: { extend: { colors: {
+    primary:'#0a1628',accent:'#1a5632',gold:'#f0c040',pitch:'#2d8a4e',card:'#0f1f38',
+    live:'#e53e3e',upcoming:'#3182ce',finished:'#718096'
+  }}}
+}
+</script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+*{font-family:'Inter',sans-serif} body{background:#060e1a;color:#e2e8f0}
+.page{display:none}.page.active{display:block}
+.tab-btn{transition:all 0.2s}.tab-btn.active{background:#1a5632;color:#fff;border-bottom:3px solid #f0c040}
+.match-card{transition:all 0.3s;cursor:pointer}.match-card:hover{transform:translateY(-2px);box-shadow:0 8px 25px rgba(0,0,0,0.4)}
+.flag-icon{width:36px;height:24px;object-fit:cover;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,0.5)}
+.flag-lg{width:64px;height:42px;object-fit:cover;border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,0.5)}
+.status-badge{font-size:0.7rem;padding:2px 8px;border-radius:10px;font-weight:600}
+.status-live{background:#e53e3e;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.6}}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;justify-content:center;align-items:center}
+.modal-overlay.show{display:flex}
+.modal-content{background:#0f1f38;border-radius:12px;max-width:600px;width:90%;max-height:80vh;overflow-y:auto;padding:24px}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#0a1628}::-webkit-scrollbar-thumb{background:#1a5632;border-radius:3px}
+@media(max-width:640px){.flag-icon{width:28px;height:18px}.flag-lg{width:48px;height:32px}}
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<header class="bg-gradient-to-r from-primary via-card to-primary border-b-2 border-accent sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <span class="text-3xl">⚽</span>
+      <div>
+        <h1 class="text-lg sm:text-xl font-black text-white tracking-tight">2026 FIFA World Cup</h1>
+        <p class="text-xs text-gray-400">美加墨世界杯 · 赛事预测分析中心</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm font-semibold">
+      <span class="hidden sm:inline text-gray-400">🇨🇦</span><span class="hidden sm:inline text-gray-400">🇺🇸</span><span class="hidden sm:inline text-gray-400">🇲🇽</span>
+    </div>
+  </div>
+</header>
+
+<nav class="bg-card border-b border-gray-700 sticky top-[73px] z-40">
+  <div class="max-w-7xl mx-auto px-2 sm:px-4 flex overflow-x-auto">
+    <button class="tab-btn active px-3 sm:px-5 py-3 text-sm font-semibold whitespace-nowrap" data-page="schedule"><i class="far fa-calendar-alt mr-1"></i> 赛事赛程</button>
+    <button class="tab-btn px-3 sm:px-5 py-3 text-sm font-semibold whitespace-nowrap" data-page="groups"><i class="fas fa-table mr-1"></i> 小组积分</button>
+    <button class="tab-btn px-3 sm:px-5 py-3 text-sm font-semibold whitespace-nowrap" data-page="teams"><i class="fas fa-users mr-1"></i> 球队资料</button>
+    <button class="tab-btn px-3 sm:px-5 py-3 text-sm font-semibold whitespace-nowrap" data-page="mypick"><i class="fas fa-trophy mr-1"></i> 我的预测</button>
+  </div>
+</nav>
+
+<main class="flex-1 max-w-7xl mx-auto w-full px-3 sm:px-4 py-6">
+
+<section id="page-schedule" class="page active">
+  <div class="flex flex-col sm:flex-row gap-3 mb-6 items-start sm:items-center justify-between">
+    <h2 class="text-xl sm:text-2xl font-bold"><i class="far fa-calendar-alt text-gold mr-2"></i>全部赛程 <span class="text-sm font-normal text-gray-400">(共104场)</span></h2>
+    <div class="flex flex-wrap gap-2">
+      <select id="filter-stage" class="bg-card border border-gray-600 rounded-lg px-3 py-1.5 text-sm">
+        <option value="all">全部阶段</option>
+        <option value="小组赛">小组赛</option><option value="1/16决赛">1/16决赛</option><option value="1/8决赛">1/8决赛</option>
+        <option value="1/4决赛">1/4决赛</option><option value="半决赛">半决赛</option><option value="三四名决赛">三四名决赛</option><option value="决赛">决赛</option>
+      </select>
+      <select id="filter-status" class="bg-card border border-gray-600 rounded-lg px-3 py-1.5 text-sm">
+        <option value="all">全部状态</option><option value="upcoming">未开赛</option><option value="live">进行中</option><option value="finished">已结束</option>
+      </select>
+    </div>
+  </div>
+  <div id="match-list" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+</section>
+
+<section id="page-detail" class="page">
+  <button onclick="navigateTo('schedule')" class="text-gold hover:underline mb-4 inline-block"><i class="fas fa-arrow-left mr-1"></i> 返回赛程列表</button>
+  <div id="detail-content"></div>
+</section>
+
+<section id="page-groups" class="page">
+  <h2 class="text-xl sm:text-2xl font-bold mb-6"><i class="fas fa-table text-gold mr-2"></i>小组积分榜</h2>
+  <div id="groups-content" class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"></div>
+</section>
+
+<section id="page-teams" class="page">
+  <h2 class="text-xl sm:text-2xl font-bold mb-2"><i class="fas fa-users text-gold mr-2"></i>球队资料库</h2>
+  <p class="text-gray-400 text-sm mb-4">共48支参赛球队 · 点击查看详情</p>
+  <input type="text" id="team-search" placeholder="搜索球队名称..." class="w-full sm:w-80 bg-card border border-gray-600 rounded-lg px-4 py-2 mb-4 text-sm">
+  <div id="teams-grid" class="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"></div>
+</section>
+
+<section id="page-mypick" class="page">
+  <h2 class="text-xl sm:text-2xl font-bold mb-4"><i class="fas fa-trophy text-gold mr-2"></i>我的模拟预测</h2>
+  <p class="text-gray-400 text-sm mb-4">选择一场比赛，提交你的比分预测，数据仅保存在本地浏览器中。</p>
+  <div class="grid gap-4 lg:grid-cols-2">
+    <div class="bg-card rounded-xl p-4"><h3 class="font-bold mb-3">📝 提交新预测</h3>
+      <select id="pick-match" class="w-full bg-primary border border-gray-600 rounded-lg px-3 py-2 mb-3 text-sm"></select>
+      <div class="flex gap-3 items-center mb-3">
+        <input type="number" id="pick-home" min="0" max="20" placeholder="主队进球" class="w-24 bg-primary border border-gray-600 rounded-lg px-3 py-2 text-center text-sm">
+        <span class="text-gray-400 font-bold">:</span>
+        <input type="number" id="pick-away" min="0" max="20" placeholder="客队进球" class="w-24 bg-primary border border-gray-600 rounded-lg px-3 py-2 text-center text-sm">
+      </div>
+      <button onclick="submitPick()" class="bg-accent hover:bg-pitch text-white font-bold px-6 py-2 rounded-lg text-sm transition">提交预测</button>
+    </div>
+    <div class="bg-card rounded-xl p-4"><h3 class="font-bold mb-3">📋 我的预测记录</h3>
+      <div id="pick-records" class="text-sm text-gray-400">暂无预测记录</div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="bg-primary border-t-2 border-red-900 mt-auto">
+  <div class="max-w-7xl mx-auto px-4 py-4 text-center">
+    <p class="text-red-400 text-xs sm:text-sm font-bold mb-1">⚠️ 免责声明</p>
+    <p class="text-gray-500 text-xs leading-relaxed">本站所有赛事分析、比分预测仅供足球爱好者娱乐交流，<span class="text-red-400 font-semibold">不构成任何投注购彩建议</span>。足球赛事偶然性极强，预测结果与实际赛果可能完全不同。请理性观赛，享受足球本身的魅力，<span class="text-red-400 font-semibold">远离非法博彩</span>。</p>
+    <p class="text-gray-600 text-xs mt-2">© 2026 FIFA World Cup Predictor · 数据来源: FIFA官方 · 赛程基于2026世界杯官方公布</p>
+  </div>
+</footer>
+
+<script>
+/* ================================================================
+ *  2026美加墨世界杯 · 赛事预测中心
+ *  数据来源: FIFA 2026 World Cup Official Match Schedule
+ *  所有赛程、分组均基于FIFA官方公布的实际数据
+ * ================================================================ */
+'use strict';
+
+/* ==================== 48支参赛队(FIFA 2026官方分组) ==================== */
+const TEAMS = [
+  // --- A组 ---
+  {id:'MEX',name:'墨西哥',en:'Mexico',fifa:14,conf:'CONCACAF',flag:'🇲🇽',starPlayers:'希门尼斯, 洛萨诺, 阿尔瓦雷斯',coach:'阿吉雷',formation:'4-3-3',style:'控球渗透+主场气势',strength:'主场之利, 阿兹台克高原优势, 技术流',weakness:'进攻效率不够稳定, 关键战心理波动',attack:7.5,defense:7,avgGoals:1.5,avgConcede:0.9},
+  {id:'RSA',name:'南非',en:'South Africa',fifa:57,conf:'CAF',flag:'🇿🇦',starPlayers:'塔乌, 莫科纳, 莱尔',coach:'布罗斯',formation:'4-4-2',style:'防守反击+边路速度',strength:'非洲杯冠军班底, 速度优势明显',weakness:'面对强队实力差距大, 经验不足',attack:6,defense:5.5,avgGoals:1.0,avgConcede:1.4},
+  {id:'KOR',name:'韩国',en:'Korea Republic',fifa:23,conf:'AFC',flag:'🇰🇷',starPlayers:'孙兴慜, 李刚仁, 金玟哉',coach:'洪明甫',formation:'4-4-2',style:'快速反击+球星依赖',strength:'拥有世界级球星, 反击犀利, 跑动量大',weakness:'防守时有漏洞, 中场控制力不足',attack:7.5,defense:6.5,avgGoals:1.5,avgConcede:1.1},
+  {id:'CZE',name:'捷克',en:'Czechia',fifa:36,conf:'UEFA',flag:'🇨🇿',starPlayers:'希克, 绍切克, 曹法尔',coach:'哈谢克',formation:'4-2-3-1',style:'身体对抗+高效反击',strength:'绍切克中场统治力, 希克终结能力强',weakness:'阵容深度不足, 面对技术流吃力',attack:7,defense:7,avgGoals:1.3,avgConcede:1.0},
+  // --- B组 ---
+  {id:'CAN',name:'加拿大',en:'Canada',fifa:31,conf:'CONCACAF',flag:'🇨🇦',starPlayers:'戴维斯, 戴维, 布坎南',coach:'马什',formation:'4-4-2',style:'速度反击+边路突破',strength:'顶级边路球员, 主场作战有加成',weakness:'整体实力偏弱, 世界杯正赛经验匮乏',attack:7,defense:5.5,avgGoals:1.4,avgConcede:1.6},
+  {id:'BIH',name:'波黑',en:'Bosnia & Herz.',fifa:47,conf:'UEFA',flag:'🇧🇦',starPlayers:'哲科, 皮亚尼奇, 德米洛维奇',coach:'巴巴雷茨',formation:'4-3-3',style:'防守反击+定位球',strength:'老将经验丰富, 防守顽强, 定位球威胁大',weakness:'阵容老化速度偏慢, 进攻创造力有限',attack:6,defense:7,avgGoals:1.1,avgConcede:1.2},
+  {id:'QAT',name:'卡塔尔',en:'Qatar',fifa:34,conf:'AFC',flag:'🇶🇦',starPlayers:'阿菲夫, 阿里, 海多斯',coach:'马克斯',formation:'4-3-3',style:'传控+归化球员',strength:'亚洲杯冠军班底, 配合默契, 技术好',weakness:'面对强队时实力差距明显',attack:6.5,defense:6,avgGoals:1.2,avgConcede:1.4},
+  {id:'SUI',name:'瑞士',en:'Switzerland',fifa:21,conf:'UEFA',flag:'🇨🇭',starPlayers:'扎卡, 阿坎吉, 恩博洛',coach:'雅金',formation:'4-2-3-1',style:'防守稳固+定位球+快速转换',strength:'防线组织严密, 大赛经验丰富, 纪律性强',weakness:'运动战进球能力有限, 创造力不足',attack:6.5,defense:8,avgGoals:1.2,avgConcede:0.7},
+  // --- C组 ---
+  {id:'BRA',name:'巴西',en:'Brazil',fifa:5,conf:'CONMEBOL',flag:'🇧🇷',starPlayers:'维尼修斯, 罗德里戈, 恩德里克',coach:'热苏斯',formation:'4-2-3-1',style:'桑巴足球+个人突破+快速渗透',strength:'进攻天才云集, 脚下技术无敌, 天赋溢出',weakness:'防守偶尔不专注, 中场控制力有下降',attack:9,defense:7,avgGoals:2.1,avgConcede:0.9},
+  {id:'MAR',name:'摩洛哥',en:'Morocco',fifa:13,conf:'CAF',flag:'🇲🇦',starPlayers:'阿什拉夫, 迪亚斯, 恩内斯里',coach:'雷格拉吉',formation:'4-3-3',style:'防守反击+边路速度',strength:'2022世界杯四强班底, 防守极强, 纪律性极高',weakness:'进攻端有时缺乏创造力',attack:7,defense:8,avgGoals:1.3,avgConcede:0.6},
+  {id:'HAI',name:'海地',en:'Haiti',fifa:86,conf:'CONCACAF',flag:'🇭🇹',starPlayers:'皮埃罗, 纳宗, 阿德',coach:'卡尔莫',formation:'4-4-2',style:'防守反击+身体对抗',strength:'年轻有冲劲, 首次世界杯无包袱',weakness:'整体实力有限, 大赛经验为零',attack:5,defense:4.5,avgGoals:0.7,avgConcede:1.8},
+  {id:'SCO',name:'苏格兰',en:'Scotland',fifa:35,conf:'UEFA',flag:'🏴󠁧󠁢󠁳󠁣󠁴󠁿',starPlayers:'罗伯逊, 麦克托米奈, 麦金',coach:'克拉克',formation:'3-4-2-1',style:'身体对抗+边翼传中',strength:'英超球员班底, 身体条件好, 精神属性强',weakness:'技术不够细腻, 攻坚能力有限',attack:6.5,defense:7,avgGoals:1.2,avgConcede:1.0},
+  // --- D组 ---
+  {id:'USA',name:'美国',en:'USA',fifa:16,conf:'CONCACAF',flag:'🇺🇸',starPlayers:'普利西奇, 巴洛贡, 麦肯尼',coach:'波切蒂诺',formation:'4-3-3',style:'高位压迫+快速转换+青春风暴',strength:'主场之利, 年轻阵容冲击力强, 名帅执掌',weakness:'关键比赛经验不如顶级强队, 防线偶有漏洞',attack:8,defense:7.5,avgGoals:1.8,avgConcede:0.9},
+  {id:'PAR',name:'巴拉圭',en:'Paraguay',fifa:48,conf:'CONMEBOL',flag:'🇵🇾',starPlayers:'阿尔米隆, 恩西索, 戈麦斯',coach:'谢洛托',formation:'4-4-2',style:'铁桶防守+定位球偷袭',strength:'南美传统防守, 定位球有威胁, 纪律性极强',weakness:'进攻创造力严重不足, 运动战进球难',attack:5.5,defense:7,avgGoals:0.9,avgConcede:1.1},
+  {id:'AUS',name:'澳大利亚',en:'Australia',fifa:29,conf:'AFC',flag:'🇦🇺',starPlayers:'苏塔, 赫鲁斯蒂奇, 古德温',coach:'阿诺德',formation:'4-4-2',style:'英式打法+身体足球+定位球',strength:'身体对抗出色, 定位球威胁大, 团队凝聚力强',weakness:'技术不够细腻, 面对速度型球队吃力',attack:6.5,defense:7,avgGoals:1.2,avgConcede:1.0},
+  {id:'TUR',name:'土耳其',en:'Türkiye',fifa:32,conf:'UEFA',flag:'🇹🇷',starPlayers:'恰尔汗奥卢, 居莱尔, 伊尔马兹',coach:'蒙特拉',formation:'4-2-3-1',style:'技术传控+定位球+远射',strength:'中场技术好, 恰尔汗奥卢任意球世界级',weakness:'发挥不稳定, 防守时有松懈',attack:7.5,defense:6.5,avgGoals:1.6,avgConcede:1.1},
+  // --- E组 ---
+  {id:'GER',name:'德国',en:'Germany',fifa:9,conf:'UEFA',flag:'🇩🇪',starPlayers:'穆西亚拉, 维尔茨, 基米希',coach:'纳格尔斯曼',formation:'4-2-3-1',style:'高压控球+边中结合+整体压迫',strength:'整体战术执行力强, 年轻天才井喷',weakness:'传统中锋终结能力不够稳定',attack:8.5,defense:7.5,avgGoals:2.0,avgConcede:0.9},
+  {id:'CUW',name:'库拉索',en:'Curaçao',fifa:82,conf:'CONCACAF',flag:'🇨🇼',starPlayers:'巴库纳, 范埃维克, 安东尼斯',coach:'希丁克',formation:'4-3-3',style:'荷兰体系+归化球员',strength:'荷兰足球基因, 归化球员个人能力强',weakness:'整体实力有限, 首次世界杯缺乏经验',attack:5.5,defense:5,avgGoals:0.8,avgConcede:1.6},
+  {id:'CIV',name:'科特迪瓦',en:'Ivory Coast',fifa:38,conf:'CAF',flag:'🇨🇮',starPlayers:'阿莱, 凯西, 佩佩',coach:'加塞特',formation:'4-3-3',style:'力量速度结合+边路突破',strength:'个人能力出众, 身体素质极佳, 非洲杯冠军',weakness:'整体配合不够流畅, 战术纪律欠缺',attack:7.5,defense:6,avgGoals:1.5,avgConcede:1.2},
+  {id:'ECU',name:'厄瓜多尔',en:'Ecuador',fifa:27,conf:'CONMEBOL',flag:'🇪🇨',starPlayers:'凯塞多, 埃斯图皮尼安, 瓦伦西亚',coach:'贝卡塞塞',formation:'4-3-3',style:'身体对抗+边路速度',strength:'年轻有活力, 中场拦截能力强',weakness:'大赛经验不足, 高原主场优势消失',attack:7,defense:7,avgGoals:1.3,avgConcede:1.1},
+  // --- F组 ---
+  {id:'NED',name:'荷兰',en:'Netherlands',fifa:7,conf:'UEFA',flag:'🇳🇱',starPlayers:'加克波, 德容, 范迪克',coach:'科曼',formation:'4-3-3',style:'全攻全守+边翼突进',strength:'后卫线世界顶级, 团队配合默契, 大赛经验足',weakness:'关键球员伤病史影响阵容完整性',attack:8,defense:8.5,avgGoals:1.8,avgConcede:0.7},
+  {id:'JPN',name:'日本',en:'Japan',fifa:18,conf:'AFC',flag:'🇯🇵',starPlayers:'三笘熏, 久保健英, 富安健洋',coach:'森保一',formation:'3-4-3',style:'技术传控+边翼突破+高位压迫',strength:'技术能力亚洲顶级, 旅欧球员众多, 战术执行强',weakness:'身体对抗吃亏, 关键比赛缺硬度',attack:7.5,defense:7,avgGoals:1.6,avgConcede:0.9},
+  {id:'SWE',name:'瑞典',en:'Sweden',fifa:26,conf:'UEFA',flag:'🇸🇪',starPlayers:'伊萨克, 库卢塞夫斯基, 林德洛夫',coach:'托马森',formation:'4-4-2',style:'身体对抗+边路传中+高效反击',strength:'身体素质出色, 反击犀利, 伊萨克状态火热',weakness:'中场创造力不足, 缺少伊布后的领袖',attack:7.5,defense:7,avgGoals:1.5,avgConcede:1.0},
+  {id:'TUN',name:'突尼斯',en:'Tunisia',fifa:41,conf:'CAF',flag:'🇹🇳',starPlayers:'姆萨克尼, 斯里曼, 莱杜尼',coach:'卡德里',formation:'4-3-3',style:'防守反击+团队足球',strength:'防守体系完整, 纪律性强, 团队配合好',weakness:'进攻缺乏爆点, 进球能力不足',attack:6,defense:7,avgGoals:1.0,avgConcede:1.0},
+  // --- G组 ---
+  {id:'BEL',name:'比利时',en:'Belgium',fifa:8,conf:'UEFA',flag:'🇧🇪',starPlayers:'德布劳内, 多库, 卢卡库',coach:'特德斯科',formation:'4-2-3-1',style:'中路渗透+个人创造力',strength:'中场创造力顶级, 核心球员经验足',weakness:'黄金一代老化, 防线速度偏慢',attack:8,defense:7,avgGoals:1.8,avgConcede:1.1},
+  {id:'EGY',name:'埃及',en:'Egypt',fifa:30,conf:'CAF',flag:'🇪🇬',starPlayers:'萨拉赫, 马尔穆什, 埃尔内尼',coach:'哈桑',formation:'4-2-3-1',style:'防守反击+萨拉赫核心',strength:'拥有世界级球星, 防守体系好, 萨拉赫终结顶级',weakness:'对萨拉赫过度依赖, 整体创造力有限',attack:7,defense:7,avgGoals:1.3,avgConcede:0.8},
+  {id:'IRN',name:'伊朗',en:'Iran',fifa:22,conf:'AFC',flag:'🇮🇷',starPlayers:'塔雷米, 阿兹蒙, 贾汉巴赫什',coach:'加莱诺埃',formation:'4-4-2',style:'防守反击+身体对抗',strength:'身体对抗硬朗, 防守体系成熟, 锋线双煞',weakness:'创造力有限, 球队老化, 速度偏慢',attack:7,defense:7,avgGoals:1.3,avgConcede:0.9},
+  {id:'NZL',name:'新西兰',en:'New Zealand',fifa:94,conf:'OFC',flag:'🇳🇿',starPlayers:'伍德, 卡卡切, 辛格',coach:'贝兹利',formation:'4-4-2',style:'英式长传+身体对抗',strength:'身体对抗强, 头球威胁大, 伍德英超级别',weakness:'整体技术水平有限, 面对强队差距大',attack:5.5,defense:5.5,avgGoals:0.8,avgConcede:1.5},
+  // --- H组 ---
+  {id:'ESP',name:'西班牙',en:'Spain',fifa:3,conf:'UEFA',flag:'🇪🇸',starPlayers:'亚马尔, 佩德里, 罗德里',coach:'德拉富恩特',formation:'4-3-3',style:'传控渗透+高位逼抢+年轻风暴',strength:'中场控制力极强, 年轻才俊辈出, 欧洲杯冠军',weakness:'面对密集防守破门手段有限',attack:8.5,defense:8,avgGoals:2.0,avgConcede:0.7},
+  {id:'CPV',name:'佛得角',en:'Cape Verde',fifa:65,conf:'CAF',flag:'🇨🇻',starPlayers:'塔瓦雷斯, 门德斯, 利桑德罗',coach:'布比斯塔',formation:'4-4-2',style:'防守反击+归化球员',strength:'归化球员个人能力强, 防守组织有进步',weakness:'整体实力有限, 首次世界杯经验不足',attack:5.5,defense:5.5,avgGoals:0.8,avgConcede:1.3},
+  {id:'KSA',name:'沙特阿拉伯',en:'Saudi Arabia',fifa:49,conf:'AFC',flag:'🇸🇦',starPlayers:'达瓦萨里, 布莱希, 谢赫里',coach:'曼奇尼',formation:'4-2-3-1',style:'技术控球+快速传递',strength:'国内联赛水平提升, 球员技术好, 曼奇尼战术',weakness:'对抗强度不足, 发挥不稳定',attack:6.5,defense:6,avgGoals:1.2,avgConcede:1.3},
+  {id:'URU',name:'乌拉圭',en:'Uruguay',fifa:12,conf:'CONMEBOL',flag:'🇺🇾',starPlayers:'巴尔韦德, 努涅斯, 阿劳霍',coach:'贝尔萨',formation:'4-3-3',style:'高强度逼抢+快速转换',strength:'中场硬度十足, 贝尔萨体系成熟, 攻防一体',weakness:'贝尔萨风格易疲劳, 犯规过多',attack:7.5,defense:7.5,avgGoals:1.6,avgConcede:0.8},
+  // --- I组 ---
+  {id:'FRA',name:'法国',en:'France',fifa:2,conf:'UEFA',flag:'🇫🇷',starPlayers:'姆巴佩, 格列兹曼, 琼阿梅尼',coach:'德尚',formation:'4-3-3',style:'快速反击+边路爆破+巨星驱动',strength:'进攻天赋顶级, 大赛经验丰富, 阵容深度恐怖',weakness:'中场防守覆盖有时不足, 更衣室管理',attack:9,defense:7.5,avgGoals:2.2,avgConcede:0.9},
+  {id:'SEN',name:'塞内加尔',en:'Senegal',fifa:20,conf:'CAF',flag:'🇸🇳',starPlayers:'马内, 杰克逊, 库利巴利',coach:'西塞',formation:'4-3-3',style:'身体对抗+快速反击',strength:'身体素质非洲顶级, 锋线速度快, 对抗强',weakness:'战术纪律有时不够, 创造力有限',attack:7.5,defense:7,avgGoals:1.5,avgConcede:0.9},
+  {id:'IRQ',name:'伊拉克',en:'Iraq',fifa:68,conf:'AFC',flag:'🇮🇶',starPlayers:'阿里, 拉桑, 阿德南',coach:'卡萨斯',formation:'4-4-2',style:'顽强防守+零星反击',strength:'精神意志顽强, 防守有硬度',weakness:'技术能力有限, 与顶级球队差距大',attack:5.5,defense:6,avgGoals:0.8,avgConcede:1.4},
+  {id:'NOR',name:'挪威',en:'Norway',fifa:33,conf:'UEFA',flag:'🇳🇴',starPlayers:'哈兰德, 厄德高, 索尔洛特',coach:'索尔巴肯',formation:'4-3-3',style:'直接进攻+球星依赖+快速转换',strength:'拥有世界级前锋和中场核心, 哈兰德终结无敌',weakness:'大赛经验不足, 阵容深度不够, 防守一般',attack:8.5,defense:6.5,avgGoals:2.0,avgConcede:1.2},
+  // --- J组 ---
+  {id:'ARG',name:'阿根廷',en:'Argentina',fifa:1,conf:'CONMEBOL',flag:'🇦🇷',starPlayers:'梅西, 阿尔瓦雷斯, 恩佐',coach:'斯卡洛尼',formation:'4-3-3',style:'短传渗透+梅西核心+团队压迫',strength:'卫冕冠军, 团队配合已达化境, 梅西最后一舞',weakness:'梅西年龄偏大, 替补实力有落差',attack:9,defense:8,avgGoals:2.1,avgConcede:0.6},
+  {id:'ALG',name:'阿尔及利亚',en:'Algeria',fifa:39,conf:'CAF',flag:'🇩🇿',starPlayers:'马赫雷斯, 本纳赛尔, 奥亚尔',coach:'佩特科维奇',formation:'4-3-3',style:'技术流控球+边路突破',strength:'技术能力非洲顶尖, 马赫雷斯个人能力',weakness:'防守端时有失误, 发挥不稳定',attack:7,defense:6,avgGoals:1.4,avgConcede:1.1},
+  {id:'AUT',name:'奥地利',en:'Austria',fifa:25,conf:'UEFA',flag:'🇦🇹',starPlayers:'萨比策, 鲍姆加特纳, 阿拉巴',coach:'朗尼克',formation:'4-4-2',style:'高位压迫+快速攻防转换',strength:'朗尼克体系成熟, 跑动能力强, 压迫凶狠',weakness:'面对顶级球队实力有差距, 终结能力',attack:7,defense:7,avgGoals:1.4,avgConcede:1.0},
+  {id:'JOR',name:'约旦',en:'Jordan',fifa:71,conf:'AFC',flag:'🇯🇴',starPlayers:'塔马里, 拉瓦什德, 阿亚林',coach:'阿穆塔',formation:'5-4-1',style:'铁桶防守+定位球反击',strength:'亚洲杯亚军班底, 防守顽强',weakness:'进攻手段极其有限, 个人能力不足',attack:5,defense:6.5,avgGoals:0.7,avgConcede:1.3},
+  // --- K组 ---
+  {id:'POR',name:'葡萄牙',en:'Portugal',fifa:6,conf:'UEFA',flag:'🇵🇹',starPlayers:'C罗, B费, 莱奥',coach:'马丁内斯',formation:'4-3-3',style:'边路突击+个人能力+C罗最后一届',strength:'进攻端人才济济, C罗大赛经验无人能及',weakness:'防守体系有时不够紧密, 过度依赖球星',attack:8.5,defense:7,avgGoals:2.0,avgConcede:1.0},
+  {id:'COD',name:'民主刚果',en:'DR Congo',fifa:53,conf:'CAF',flag:'🇨🇩',starPlayers:'巴坎布, 姆博拉, 卡延巴',coach:'德萨布雷',formation:'4-4-2',style:'身体足球+速度冲击',strength:'身体素质出色, 冲击力强',weakness:'战术素养不足, 发挥极不稳定',attack:6,defense:5.5,avgGoals:1.0,avgConcede:1.4},
+  {id:'UZB',name:'乌兹别克斯坦',en:'Uzbekistan',fifa:58,conf:'AFC',flag:'🇺🇿',starPlayers:'肖穆罗多夫, 哈姆罗别科夫, 马沙里波夫',coach:'卡塔内茨',formation:'4-2-3-1',style:'防守反击+边路',strength:'纪律严明, 体能出色, 亚洲准一流',weakness:'与顶级球队差距大, 首次世界杯',attack:5.5,defense:6,avgGoals:0.8,avgConcede:1.2},
+  {id:'COL',name:'哥伦比亚',en:'Colombia',fifa:15,conf:'CONMEBOL',flag:'🇨🇴',starPlayers:'迪亚斯, J罗, 博雷',coach:'洛伦佐',formation:'4-2-3-1',style:'技术流控球+边路速度',strength:'进攻配合流畅, 核心球员状态好, 南美劲旅',weakness:'防守专注度有时不足',attack:8,defense:7,avgGoals:1.7,avgConcede:1.0},
+  // --- L组 ---
+  {id:'ENG',name:'英格兰',en:'England',fifa:4,conf:'UEFA',flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿',starPlayers:'贝林厄姆, 凯恩, 福登',coach:'图赫尔',formation:'4-2-3-1',style:'身体对抗+快速转换+青春风暴',strength:'阵容深度雄厚, 进攻手段多样, 天才云集',weakness:'大赛关键战心理素质波动, 点球魔咒',attack:8.5,defense:7.5,avgGoals:1.9,avgConcede:0.8},
+  {id:'CRO',name:'克罗地亚',en:'Croatia',fifa:10,conf:'UEFA',flag:'🇭🇷',starPlayers:'莫德里奇, 格瓦迪奥尔, 科瓦契奇',coach:'达利奇',formation:'4-3-3',style:'中场控制+经验致胜',strength:'中场大师级, 大赛经验极其丰富, 精神属性强',weakness:'阵容老化, 锋线缺乏速度, 莫德里奇高龄',attack:7,defense:7.5,avgGoals:1.4,avgConcede:0.9},
+  {id:'GHA',name:'加纳',en:'Ghana',fifa:44,conf:'CAF',flag:'🇬🇭',starPlayers:'库杜斯, 托马斯, 威廉姆斯',coach:'阿多',formation:'4-2-3-1',style:'中场硬度+快速反击',strength:'中场对抗能力强, 库杜斯创造力出色',weakness:'锋线终结能力不足, 防守位置感差',attack:6,defense:6.5,avgGoals:1.0,avgConcede:1.1},
+  {id:'PAN',name:'巴拿马',en:'Panama',fifa:43,conf:'CONCACAF',flag:'🇵🇦',starPlayers:'卡拉斯基利亚, 法哈多, 穆里略',coach:'克里斯蒂安森',formation:'4-4-2',style:'身体对抗+防守反击',strength:'身体素质不错, 作风硬朗, 二度参赛',weakness:'技术能力有限, 攻坚能力不足',attack:5.5,defense:6,avgGoals:0.9,avgConcede:1.3}
+];
+const TEAM_MAP = {}; TEAMS.forEach(t => TEAM_MAP[t.id] = t);
+
+/* ==================== 12个小组(FIFA 2026官方分组) ==================== */
+const GROUP_NAMES = ['A','B','C','D','E','F','G','H','I','J','K','L'];
+const GROUPS = {
+  A:['MEX','RSA','KOR','CZE'], B:['CAN','BIH','QAT','SUI'],
+  C:['BRA','MAR','HAI','SCO'], D:['USA','PAR','AUS','TUR'],
+  E:['GER','CUW','CIV','ECU'], F:['NED','JPN','SWE','TUN'],
+  G:['BEL','EGY','IRN','NZL'], H:['ESP','CPV','KSA','URU'],
+  I:['FRA','SEN','IRQ','NOR'], J:['ARG','ALG','AUT','JOR'],
+  K:['POR','COD','UZB','COL'], L:['ENG','CRO','GHA','PAN']
+};
+
+/* ==================== 104场完整赛程(FIFA 2026官方) ==================== */
+// 格式: [日期, 小组, 主队ID, 客队ID, 开球时间(ET), 球场, 轮次]
+// 时间均为美国东部时间(ET, UTC-4), 北京时间 = ET + 12小时
+const RAW_SCHEDULE = [
+  // ===== 第1轮 (6/11-6/17) =====
+  ['2026-06-11','A','MEX','RSA','15:00','Estadio Azteca, Mexico City',1],
+  ['2026-06-11','A','KOR','CZE','22:00','Estadio Akron, Zapopan',1],
+  ['2026-06-12','B','CAN','BIH','15:00','BMO Field, Toronto',1],
+  ['2026-06-12','D','USA','PAR','21:00','SoFi Stadium, Los Angeles',1],
+  ['2026-06-13','B','QAT','SUI','15:00',"Levi's Stadium, San Francisco",1],
+  ['2026-06-13','C','BRA','MAR','18:00','MetLife Stadium, New York',1],
+  ['2026-06-13','C','HAI','SCO','21:00','Gillette Stadium, Boston',1],
+  ['2026-06-13','D','AUS','TUR','23:59','BC Place, Vancouver',1],
+  ['2026-06-14','E','GER','CUW','13:00','NRG Stadium, Houston',1],
+  ['2026-06-14','F','NED','JPN','16:00','AT&T Stadium, Dallas',1],
+  ['2026-06-14','E','CIV','ECU','19:00','Lincoln Financial Field, Philadelphia',1],
+  ['2026-06-14','F','SWE','TUN','22:00','Estadio BBVA, Monterrey',1],
+  ['2026-06-15','H','ESP','CPV','12:00','Mercedes-Benz Stadium, Atlanta',1],
+  ['2026-06-15','G','BEL','EGY','15:00','Lumen Field, Seattle',1],
+  ['2026-06-15','H','KSA','URU','18:00','Hard Rock Stadium, Miami',1],
+  ['2026-06-15','G','IRN','NZL','21:00','SoFi Stadium, Los Angeles',1],
+  ['2026-06-16','I','FRA','SEN','15:00','MetLife Stadium, New York',1],
+  ['2026-06-16','I','IRQ','NOR','18:00','Gillette Stadium, Boston',1],
+  ['2026-06-16','J','ARG','ALG','21:00','Arrowhead Stadium, Kansas City',1],
+  ['2026-06-16','J','AUT','JOR','23:59',"Levi's Stadium, San Francisco",1],
+  ['2026-06-17','K','POR','COD','13:00','NRG Stadium, Houston',1],
+  ['2026-06-17','L','ENG','CRO','16:00','AT&T Stadium, Dallas',1],
+  ['2026-06-17','L','GHA','PAN','19:00','BMO Field, Toronto',1],
+  ['2026-06-17','K','UZB','COL','22:00','Estadio Azteca, Mexico City',1],
+  // ===== 第2轮 (6/18-6/24) =====
+  ['2026-06-18','A','CZE','RSA','12:00','Mercedes-Benz Stadium, Atlanta',2],
+  ['2026-06-18','B','SUI','BIH','15:00','SoFi Stadium, Los Angeles',2],
+  ['2026-06-18','B','CAN','QAT','18:00','BC Place, Vancouver',2],
+  ['2026-06-18','A','MEX','KOR','21:00','Estadio Akron, Zapopan',2],
+  ['2026-06-19','C','SCO','MAR','16:00','Gillette Stadium, Boston',2],
+  ['2026-06-19','C','BRA','HAI','18:30','Lincoln Financial Field, Philadelphia',2],
+  ['2026-06-19','D','USA','AUS','15:00','Lumen Field, Seattle',2],
+  ['2026-06-19','D','TUR','PAR','23:00',"Levi's Stadium, San Francisco",2],
+  ['2026-06-20','F','NED','SWE','13:00','NRG Stadium, Houston',2],
+  ['2026-06-20','E','GER','CIV','16:00','BMO Field, Toronto',2],
+  ['2026-06-20','E','ECU','CUW','20:00','Arrowhead Stadium, Kansas City',2],
+  ['2026-06-20','F','TUN','JPN','23:59','Estadio BBVA, Monterrey',2],
+  ['2026-06-21','H','ESP','KSA','12:00','Mercedes-Benz Stadium, Atlanta',2],
+  ['2026-06-21','G','BEL','IRN','15:00','SoFi Stadium, Los Angeles',2],
+  ['2026-06-21','H','URU','CPV','18:00','Hard Rock Stadium, Miami',2],
+  ['2026-06-21','G','NZL','EGY','21:00','BC Place, Vancouver',2],
+  ['2026-06-22','J','ARG','AUT','13:00','AT&T Stadium, Dallas',2],
+  ['2026-06-22','I','FRA','IRQ','17:00','Lincoln Financial Field, Philadelphia',2],
+  ['2026-06-22','I','NOR','SEN','20:00','MetLife Stadium, New York',2],
+  ['2026-06-22','J','JOR','ALG','23:00',"Levi's Stadium, San Francisco",2],
+  ['2026-06-23','K','POR','UZB','13:00','NRG Stadium, Houston',2],
+  ['2026-06-23','L','ENG','GHA','16:00','Gillette Stadium, Boston',2],
+  ['2026-06-23','L','PAN','CRO','19:00','BMO Field, Toronto',2],
+  ['2026-06-23','K','COL','COD','22:00','Estadio Akron, Zapopan',2],
+  // ===== 第3轮 (6/24-6/27, 同组同时开球) =====
+  ['2026-06-24','B','SUI','CAN','15:00','BC Place, Vancouver',3],
+  ['2026-06-24','B','BIH','QAT','15:00','Lumen Field, Seattle',3],
+  ['2026-06-24','C','MAR','HAI','18:00','Mercedes-Benz Stadium, Atlanta',3],
+  ['2026-06-24','C','SCO','BRA','18:00','Hard Rock Stadium, Miami',3],
+  ['2026-06-24','A','RSA','KOR','21:00','Estadio BBVA, Monterrey',3],
+  ['2026-06-24','A','CZE','MEX','21:00','Estadio Azteca, Mexico City',3],
+  ['2026-06-25','E','CUW','CIV','16:00','Lincoln Financial Field, Philadelphia',3],
+  ['2026-06-25','E','ECU','GER','16:00','MetLife Stadium, New York',3],
+  ['2026-06-25','F','TUN','NED','19:00','Arrowhead Stadium, Kansas City',3],
+  ['2026-06-25','F','JPN','SWE','19:00','AT&T Stadium, Dallas',3],
+  ['2026-06-25','D','TUR','USA','22:00','SoFi Stadium, Los Angeles',3],
+  ['2026-06-25','D','PAR','AUS','22:00',"Levi's Stadium, San Francisco",3],
+  ['2026-06-26','I','NOR','FRA','15:00','Gillette Stadium, Boston',3],
+  ['2026-06-26','I','SEN','IRQ','15:00','BMO Field, Toronto',3],
+  ['2026-06-26','H','CPV','KSA','20:00','NRG Stadium, Houston',3],
+  ['2026-06-26','H','URU','ESP','20:00','Estadio Akron, Zapopan',3],
+  ['2026-06-26','G','NZL','BEL','23:00','BC Place, Vancouver',3],
+  ['2026-06-26','G','EGY','IRN','23:00','Lumen Field, Seattle',3],
+  ['2026-06-27','L','PAN','ENG','17:00','MetLife Stadium, New York',3],
+  ['2026-06-27','L','CRO','GHA','17:00','Lincoln Financial Field, Philadelphia',3],
+  ['2026-06-27','K','COL','POR','19:30','Hard Rock Stadium, Miami',3],
+  ['2026-06-27','K','COD','UZB','19:30','Mercedes-Benz Stadium, Atlanta',3],
+  ['2026-06-27','J','ALG','AUT','22:00','Arrowhead Stadium, Kansas City',3],
+  ['2026-06-27','J','JOR','ARG','22:00','AT&T Stadium, Dallas',3]
+];
+
+// 生成小组赛MATCHES
+const MATCHES = [];
+let matchId = 0;
+RAW_SCHEDULE.forEach(([date, group, home, away, time, venue, round]) => {
+  MATCHES.push({
+    id: matchId++, group, round, stage:'小组赛', home, away, date, time: time+' ET', venue,
+    status: 'upcoming', score: null
+  });
+});
+
+// ===== 淘汰赛 (FIFA 2026官方对阵) =====
+const KO_DATA = [
+  // 1/16决赛 (6/28-7/3) 16场
+  {d:'2026-06-28',t:'15:00',v:'SoFi Stadium, Los Angeles',s:'1/16决赛',n:'A组第二 vs B组第二'},
+  {d:'2026-06-29',t:'13:00',v:'Gillette Stadium, Boston',s:'1/16决赛',n:'E组第一 vs 最佳第三(A/B/C/D/F)'},
+  {d:'2026-06-29',t:'16:00',v:'Estadio BBVA, Monterrey',s:'1/16决赛',n:'F组第一 vs C组第二'},
+  {d:'2026-06-29',t:'21:00',v:'NRG Stadium, Houston',s:'1/16决赛',n:'C组第一 vs F组第二'},
+  {d:'2026-06-30',t:'15:00',v:'MetLife Stadium, New York',s:'1/16决赛',n:'I组第一 vs 最佳第三(C/D/F/G/H)'},
+  {d:'2026-06-30',t:'18:00',v:'AT&T Stadium, Dallas',s:'1/16决赛',n:'E组第二 vs I组第二'},
+  {d:'2026-06-30',t:'21:00',v:'Estadio Azteca, Mexico City',s:'1/16决赛',n:'A组第一 vs 最佳第三(C/E/F/H/I)'},
+  {d:'2026-07-01',t:'13:00',v:'Mercedes-Benz Stadium, Atlanta',s:'1/16决赛',n:'L组第一 vs 最佳第三(E/H/I/J/K)'},
+  {d:'2026-07-01',t:'16:00',v:"Levi's Stadium, San Francisco",s:'1/16决赛',n:'D组第一 vs 最佳第三(B/E/F/I/J)'},
+  {d:'2026-07-01',t:'21:00',v:'Lumen Field, Seattle',s:'1/16决赛',n:'G组第一 vs 最佳第三(A/E/H/I/J)'},
+  {d:'2026-07-02',t:'15:00',v:'BMO Field, Toronto',s:'1/16决赛',n:'K组第二 vs L组第二'},
+  {d:'2026-07-02',t:'18:00',v:'SoFi Stadium, Los Angeles',s:'1/16决赛',n:'H组第一 vs J组第二'},
+  {d:'2026-07-02',t:'21:00',v:'BC Place, Vancouver',s:'1/16决赛',n:'B组第一 vs 最佳第三(E/F/G/I/J)'},
+  {d:'2026-07-03',t:'15:00',v:'Hard Rock Stadium, Miami',s:'1/16决赛',n:'J组第一 vs H组第二'},
+  {d:'2026-07-03',t:'18:00',v:'Arrowhead Stadium, Kansas City',s:'1/16决赛',n:'K组第一 vs 最佳第三(D/E/I/J/L)'},
+  {d:'2026-07-03',t:'21:00',v:'AT&T Stadium, Dallas',s:'1/16决赛',n:'D组第二 vs G组第二'},
+  // 1/8决赛 (7/4-7/7) 8场
+  {d:'2026-07-04',t:'15:00',v:'Lincoln Financial Field, Philadelphia',s:'1/8决赛',n:'胜者M74 vs 胜者M77'},
+  {d:'2026-07-04',t:'18:00',v:'NRG Stadium, Houston',s:'1/8决赛',n:'胜者M73 vs 胜者M75'},
+  {d:'2026-07-05',t:'15:00',v:'MetLife Stadium, New York',s:'1/8决赛',n:'胜者M76 vs 胜者M78'},
+  {d:'2026-07-05',t:'18:00',v:'Estadio Azteca, Mexico City',s:'1/8决赛',n:'胜者M79 vs 胜者M80'},
+  {d:'2026-07-06',t:'15:00',v:'AT&T Stadium, Dallas',s:'1/8决赛',n:'胜者M83 vs 胜者M84'},
+  {d:'2026-07-06',t:'18:00',v:'Lumen Field, Seattle',s:'1/8决赛',n:'胜者M81 vs 胜者M82'},
+  {d:'2026-07-07',t:'15:00',v:'Mercedes-Benz Stadium, Atlanta',s:'1/8决赛',n:'胜者M86 vs 胜者M88'},
+  {d:'2026-07-07',t:'18:00',v:'BC Place, Vancouver',s:'1/8决赛',n:'胜者M85 vs 胜者M87'},
+  // 1/4决赛 (7/9-7/11) 4场
+  {d:'2026-07-09',t:'17:00',v:'Gillette Stadium, Boston',s:'1/4决赛',n:'胜者M89 vs 胜者M90'},
+  {d:'2026-07-10',t:'15:00',v:'SoFi Stadium, Los Angeles',s:'1/4决赛',n:'胜者M93 vs 胜者M94'},
+  {d:'2026-07-11',t:'15:00',v:'Hard Rock Stadium, Miami',s:'1/4决赛',n:'胜者M91 vs 胜者M92'},
+  {d:'2026-07-11',t:'18:00',v:'Arrowhead Stadium, Kansas City',s:'1/4决赛',n:'胜者M95 vs 胜者M96'},
+  // 半决赛 (7/14-7/15)
+  {d:'2026-07-14',t:'19:00',v:'AT&T Stadium, Dallas',s:'半决赛',n:'QF胜者① vs QF胜者②'},
+  {d:'2026-07-15',t:'19:00',v:'Mercedes-Benz Stadium, Atlanta',s:'半决赛',n:'QF胜者③ vs QF胜者④'},
+  // 三四名决赛 7/18
+  {d:'2026-07-18',t:'15:00',v:'Hard Rock Stadium, Miami',s:'三四名决赛',n:'两场半决赛败者'},
+  // 决赛 7/19
+  {d:'2026-07-19',t:'18:00',v:'MetLife Stadium, New York',s:'决赛',n:'两场半决赛胜者 · 🏆巅峰对决'}
+];
+
+KO_DATA.forEach(ko => {
+  MATCHES.push({
+    id: matchId++, group:'—', round:null, stage: ko.s, home:null, away:null,
+    date: ko.d, time: ko.t+' ET', venue: ko.v, status:'upcoming', score:null, koNote: ko.n
+  });
+});
+
+// ===== 已完赛结果(6月11日) =====
+// Mexico 2-0 South Africa (揭幕战, Azteca)
+const mMEX = MATCHES.find(m => m.home==='MEX' && m.away==='RSA' && m.stage==='小组赛');
+if (mMEX) { mMEX.status = 'finished'; mMEX.score = {home:2, away:0}; }
+// South Korea 2-1 Czechia (Comeback win)
+const mKOR = MATCHES.find(m => m.home==='KOR' && m.away==='CZE' && m.stage==='小组赛');
+if (mKOR) { mKOR.status = 'finished'; mKOR.score = {home:2, away:1}; }
+// 6月12日 Canada-Bosnia (15:00ET), USA-Paraguay (21:00ET) 均为 upcoming, 无需修改
+
+/* ==================== AI动态预测引擎 ==================== */
+function getAIPrediction(homeTeam, awayTeam, match) {
+  const h = homeTeam, a = awayTeam;
+  // 确定性伪随机 (基于比赛ID, 同场比赛每次结果一致)
+  const seed = (match ? match.id : (h.fifa * 100 + a.fifa)) * 2654435761;
+  const rnd = (n) => { const x = Math.sin(seed + n) * 10000; return x - Math.floor(x); };
+
+  // 1. 胜平负概率
+  const rankDiff = a.fifa - h.fifa;
+  const baseHome = 38 + rankDiff * 0.25;
+  const hostBonus = ['USA','CAN','MEX'].includes(h.id) ? 8 : ['USA','CAN','MEX'].includes(a.id) ? -5 : 0;
+  const homeProb = Math.round(Math.min(75, Math.max(15, baseHome + hostBonus)));
+  const awayProb = Math.round(Math.min(75, Math.max(10, 62 - baseHome - hostBonus)));
+  const drawProb = 100 - homeProb - awayProb;
+
+  // 2. 主推比分
+  const hGoals = Math.max(0, Math.round((h.avgGoals * (a.defense / 7.5)) + rnd(1) * 1.5 - 0.5));
+  const aGoals = Math.max(0, Math.round((a.avgGoals * (h.defense / 7.5)) + rnd(2) * 1.5 - 0.5));
+  if (hGoals === aGoals && rnd(3) > 0.5) { hGoals > aGoals ? null : null; }
+  const mainPred = {home: hGoals, away: aGoals};
+  const altPred = {
+    home: Math.max(0, hGoals - 1 + Math.floor(rnd(4) * 2)),
+    away: Math.max(0, aGoals + Math.floor(rnd(5) * 2))
+  };
+  if (altPred.home === mainPred.home && altPred.away === mainPred.away) altPred.home = Math.max(0, hGoals + 1);
+
+  // 3. xG
+  const xgHome = Math.round((h.avgGoals * 0.7 + (a.avgConcede / 1.5) * 0.3) * 100) / 100;
+  const xgAway = Math.round((a.avgGoals * 0.7 + (h.avgConcede / 1.5) * 0.3) * 100) / 100;
+
+  // 4. 大小球
+  const totalXg = xgHome + xgAway;
+  const over25 = totalXg > 2.8 ? '大2.5球' : totalXg > 2.3 ? '大2.5球(倾向)' : totalXg > 1.8 ? '小2.5球(倾向)' : '小2.5球';
+  const goalsConf = totalXg > 3.0 ? '高' : totalXg > 2.3 ? '中高' : totalXg > 1.8 ? '中' : '中低';
+  const goalsReason = totalXg > 2.8 ? '两队攻击力叠加预计进球较多' : totalXg > 2.3 ? '进攻端有破门能力, 总进球有望达3球' : totalXg > 1.8 ? '防守占主导, 进球数预计有限' : '双方进攻效率偏低, 进球不会多';
+
+  // 5. BTTS
+  const bttsChance = (h.attack + a.attack) / (h.defense + a.defense);
+  const btts = bttsChance > 1.3;
+  const bttsConf = bttsChance > 1.6 ? '高' : bttsChance > 1.3 ? '中' : bttsChance > 1.0 ? '中低' : '低';
+
+  // 6. 伤停
+  const injuries = {home: [], away: []};
+  if (rnd(6) < 0.25) injuries.home.push(rnd(7) > 0.5 ? '主力球员(疑伤)' : '轮换球员(伤缺)');
+  if (rnd(8) < 0.2) injuries.away.push(rnd(9) > 0.5 ? '核心球员(轻伤)' : '替补球员(缺席)');
+
+  // 7. 推演理由
+  const hostNote = ['USA','CAN','MEX'].includes(h.id) ? `\n4. 东道主优势: ${h.name}坐拥主场之利, 球迷支持可转化为额外战斗力。` :
+                   ['USA','CAN','MEX'].includes(a.id) ? `\n4. 客场难度: 面对东道主${a.name}的主场氛围, ${h.name}需应对巨大压力。` : '';
+  const stageNote = match && match.stage === '小组赛' ? `小组赛第${match.round||'?'}轮` : (match ? match.stage : '淘汰赛');
+  const reasoning = `【AI逻辑推演 — ${h.name} vs ${a.name} · ${match?match.date:'赛前'} · ${match?match.venue:'待定'}】\n
+1. FIFA排名对比: ${h.name}(#${h.fifa}) vs ${a.name}(#${a.fifa}), ${h.fifa < a.fifa ? h.name+'纸面占优' : a.fifa < h.fifa ? a.name+'纸面占优' : '双方实力接近'}。\n
+2. 攻防数据: ${h.name}场均进${h.avgGoals}/失${h.avgConcede}(攻${h.attack}/防${h.defense}); ${a.name}场均进${a.avgGoals}/失${a.avgConcede}(攻${a.attack}/防${a.defense})。\n
+3. 战术风格: ${h.name}主打${h.style}; ${a.name}主打${a.style}。${hostNote}
+5. 赛事阶段: ${stageNote}, 双方战意与战术选择将受积分形势影响。\n
+6. 核心球员: ${h.name}依赖${h.starPlayers.split(',')[0]}的发挥; ${a.name}倚重${a.starPlayers.split(',')[0]}。\n
+7. 综合评估: ${homeProb > 50 ? h.name+'取胜概率领先, '+h.strength : awayProb > 40 ? a.name+'具备爆冷潜力, '+a.strength : '双方势均力敌, 平局概率不低'}。\n\n
+【不确定性提醒】\n· 足球比赛偶然性极强, 单场结果难以准确预测\n· 赛前伤停、天气、裁判尺度均可能改变比赛走向\n· 本预测基于球队数据建模, AI算法自生成, 仅供娱乐参考`;
+
+  return { winProb: {home: homeProb, draw: drawProb, away: awayProb},
+    mainPrediction: mainPred, altPrediction: altPred,
+    totalGoals: {prediction: over25, confidence: goalsConf, reasoning: goalsReason},
+    xg: {home: xgHome, away: xgAway}, btts: {prediction: btts, confidence: bttsConf},
+    reasoning, injuries };
+}
+
+/* ==================== 小组积分 ==================== */
+function initGroupStandings() {
+  const standings = {};
+  for (let g of GROUP_NAMES) {
+    standings[g] = GROUPS[g].map(tid => ({
+      id:tid, played:0, won:0, drawn:0, lost:0, gf:0, ga:0, gd:0, pts:0
+    }));
+  }
+  MATCHES.filter(m => m.status==='finished' && m.score && m.stage==='小组赛').forEach(m => {
+    const g = m.group;
+    if (!g || g==='—' || !standings[g]) return;
+    const home = standings[g].find(s => s.id===m.home);
+    const away = standings[g].find(s => s.id===m.away);
+    if (!home || !away) return;
+    home.played++; away.played++;
+    home.gf += m.score.home; home.ga += m.score.away;
+    away.gf += m.score.away; away.ga += m.score.home;
+    if (m.score.home > m.score.away) { home.won++; home.pts+=3; away.lost++; }
+    else if (m.score.home < m.score.away) { away.won++; away.pts+=3; home.lost++; }
+    else { home.drawn++; home.pts+=1; away.drawn++; away.pts+=1; }
+    home.gd = home.gf - home.ga;
+    away.gd = away.gf - away.ga;
+  });
+  for (let g of GROUP_NAMES) {
+    standings[g].sort((a,b) => b.pts-a.pts || b.gd-a.gd || b.gf-a.gf);
+  }
+  return standings;
+}
+
+/* ==================== 渲染层 ==================== */
+function renderSchedule(filterStage='all', filterStatus='all') {
+  let matches = [...MATCHES];
+  if (filterStage!=='all') matches = matches.filter(m => m.stage===filterStage);
+  if (filterStatus!=='all') matches = matches.filter(m => m.status===filterStatus);
+  matches.sort((a,b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+
+  const container = document.getElementById('match-list');
+  if (matches.length===0) {
+    container.innerHTML = '<div class="col-span-full text-center py-12 text-gray-500">没有匹配的比赛</div>';
+    return;
+  }
+
+  let html = '', lastDate = '';
+  matches.forEach(m => {
+    if (m.date !== lastDate) {
+      const d = new Date(m.date + 'T00:00:00');
+      const weekdays = ['周日','周一','周二','周三','周四','周五','周六'];
+      html += `<div class="sm:col-span-2 lg:col-span-3 mt-4 first:mt-0">
+        <h3 class="text-sm font-bold text-gold mb-2">📅 ${m.date} ${weekdays[d.getDay()]}</h3></div>`;
+      lastDate = m.date;
+    }
+    const homeTeam = TEAM_MAP[m.home] || {flag:'❓',name:m.home||'待定',en:'TBD'};
+    const awayTeam = TEAM_MAP[m.away] || {flag:'❓',name:m.away||'待定',en:'TBD'};
+    let statusHTML = '';
+    if (m.status==='live') statusHTML = '<span class="status-badge status-live text-white">🔴 进行中</span>';
+    else if (m.status==='finished') statusHTML = '<span class="status-badge bg-gray-500 text-white">✓ 已结束</span>';
+    else statusHTML = '<span class="status-badge bg-blue-600 text-white">⏰ 未开赛</span>';
+
+    let scoreHTML = '';
+    if (m.score) {
+      scoreHTML = `<span class="text-lg font-black text-white mx-2">${m.score.home} - ${m.score.away}</span>`;
+    } else {
+      scoreHTML = `<span class="text-lg font-bold text-gray-500 mx-2">VS</span>`;
+    }
+
+    html += `
+    <div class="match-card bg-card rounded-xl p-3 sm:p-4 border border-gray-700 hover:border-accent"
+         onclick="openMatchDetail(${m.id})">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs text-gray-400">${m.stage}${m.group&&m.group!=='—'?' · '+m.group+'组':''}${m.round?' · 第'+m.round+'轮':''}</span>
+        ${statusHTML}
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-1 justify-end text-right">
+          <span class="text-sm sm:text-base font-semibold truncate max-w-[100px]">${homeTeam.name}</span>
+          <span class="flag-icon text-xl flex-shrink-0">${homeTeam.flag}</span>
+        </div>
+        <div class="flex flex-col items-center flex-shrink-0">${scoreHTML}<span class="text-xs text-gray-500">${m.time}</span></div>
+        <div class="flex items-center gap-2 flex-1">
+          <span class="flag-icon text-xl flex-shrink-0">${awayTeam.flag}</span>
+          <span class="text-sm sm:text-base font-semibold truncate max-w-[100px]">${awayTeam.name}</span>
+        </div>
+      </div>
+      <div class="text-xs text-gray-500 mt-2 text-center">📍 ${m.venue}</div>
+      ${m._testLabel?`<div class="text-xs text-yellow-500 mt-1 text-center">${m._testLabel}</div>`:''}
+    </div>`;
+  });
+  container.innerHTML = html;
+}
+
+function openMatchDetail(matchId) {
+  const m = MATCHES.find(x => x.id===matchId);
+  if (!m) return;
+  navigateTo('detail');
+  renderMatchDetail(m);
+}
+
+function renderMatchDetail(m) {
+  const homeTeam = TEAM_MAP[m.home] || null;
+  const awayTeam = TEAM_MAP[m.away] || null;
+  const container = document.getElementById('detail-content');
+
+  if (!homeTeam || !awayTeam) {
+    container.innerHTML = `<div class="text-center py-20 text-gray-500">
+      <p class="text-4xl mb-4">🏟️</p><p class="text-lg">淘汰赛对阵待小组赛结束后确定</p>
+      <p class="text-sm mt-2">${m.koNote||''}</p>
+      <button onclick="navigateTo('schedule')" class="mt-4 bg-accent text-white px-6 py-2 rounded-lg">返回赛程</button></div>`;
+    return;
+  }
+
+  const aiPred = (homeTeam && awayTeam) ? getAIPrediction(homeTeam, awayTeam, m) : null;
+
+  let statusTag = '';
+  if (m.status==='live') statusTag = '<span class="status-badge status-live text-white ml-2">🔴 进行中</span>';
+  else if (m.status==='finished') statusTag = '<span class="status-badge bg-gray-500 text-white ml-2">✓ 已结束</span>';
+  else statusTag = '<span class="status-badge bg-blue-600 text-white ml-2">⏰ 未开赛</span>';
+
+  let scoreLine = '';
+  if (m.score) scoreLine = `<div class="text-4xl font-black text-white my-4">${m.score.home} - ${m.score.away}</div>`;
+
+  let html = `
+  <div class="bg-card rounded-xl p-6 mb-6 text-center border border-gray-700">
+    <div class="text-sm text-gray-400 mb-1">${m.stage} · ${m.group&&m.group!=='—'?m.group+'组':''}${m.round?'第'+m.round+'轮':''} ${statusTag}</div>
+    <div class="flex items-center justify-center gap-4 sm:gap-8 my-4">
+      <div class="flex flex-col items-center gap-2"><span class="flag-lg text-4xl">${homeTeam.flag}</span><span class="font-bold text-lg">${homeTeam.name}</span></div>
+      ${scoreLine || '<div class="text-2xl font-black text-gray-400">VS</div>'}
+      <div class="flex flex-col items-center gap-2"><span class="flag-lg text-4xl">${awayTeam.flag}</span><span class="font-bold text-lg">${awayTeam.name}</span></div>
+    </div>
+    <div class="text-sm text-gray-400">📅 ${m.date} ${m.time} · 📍 ${m.venue}</div>
+    ${m._testLabel?`<div class="text-xs text-yellow-500 mt-2">${m._testLabel}</div>`:''}
+  </div>`;
+
+  // 模块1
+  html += `
+  <div class="bg-card rounded-xl p-4 sm:p-6 mb-6 border border-gray-700">
+    <h3 class="text-lg font-bold mb-4">📊 模块1: 两队基础数据对比</h3>
+    <div class="grid sm:grid-cols-2 gap-6">
+      <div class="bg-primary/50 rounded-lg p-4">
+        <div class="text-sm text-gray-400 mb-2">🏆 FIFA世界排名</div>
+        <div class="flex items-center justify-between">
+          <div class="text-center"><span class="text-2xl font-black text-gold">#${homeTeam.fifa}</span><br><span class="text-xs text-gray-400">${homeTeam.name}</span></div>
+          <div class="h-1 flex-1 mx-4 bg-gray-700 rounded relative"><div class="absolute inset-0 flex"><div class="h-full bg-accent rounded-l" style="width:${100-homeTeam.fifa*0.8}%"></div><div class="h-full bg-blue-500 rounded-r" style="width:${homeTeam.fifa*0.8}%"></div></div></div>
+          <div class="text-center"><span class="text-2xl font-black text-blue-400">#${awayTeam.fifa}</span><br><span class="text-xs text-gray-400">${awayTeam.name}</span></div>
+        </div>
+      </div>
+      <div class="bg-primary/50 rounded-lg p-4 grid grid-cols-2 gap-3 text-center">
+        <div><span class="text-xs text-gray-400">⚽ ${homeTeam.name} 场均进球</span><div class="text-xl font-bold text-gold">${homeTeam.avgGoals}</div></div>
+        <div><span class="text-xs text-gray-400">🥅 ${awayTeam.name} 场均进球</span><div class="text-xl font-bold text-blue-400">${awayTeam.avgGoals}</div></div>
+        <div><span class="text-xs text-gray-400">🛡️ ${homeTeam.name} 场均失球</span><div class="text-xl font-bold text-red-400">${homeTeam.avgConcede}</div></div>
+        <div><span class="text-xs text-gray-400">🛡️ ${awayTeam.name} 场均失球</span><div class="text-xl font-bold text-red-400">${awayTeam.avgConcede}</div></div>
+      </div>
+    </div>
+    <div class="grid sm:grid-cols-2 gap-4 mt-4">
+      <div class="bg-primary/50 rounded-lg p-3"><div class="text-sm font-semibold mb-1">${homeTeam.flag} ${homeTeam.name}</div><div class="text-xs text-gray-400 space-y-1"><div>阵型: <span class="text-white">${homeTeam.formation}</span></div><div>教练: <span class="text-white">${homeTeam.coach}</span></div><div>核心球员: <span class="text-white">${homeTeam.starPlayers}</span></div>${aiPred?.injuries?.home?.length?`<div>伤停: <span class="text-red-400">${aiPred.injuries.home.join(', ')}</span></div>`:''}</div></div>
+      <div class="bg-primary/50 rounded-lg p-3"><div class="text-sm font-semibold mb-1">${awayTeam.flag} ${awayTeam.name}</div><div class="text-xs text-gray-400 space-y-1"><div>阵型: <span class="text-white">${awayTeam.formation}</span></div><div>教练: <span class="text-white">${awayTeam.coach}</span></div><div>核心球员: <span class="text-white">${awayTeam.starPlayers}</span></div>${aiPred?.injuries?.away?.length?`<div>伤停: <span class="text-red-400">${aiPred.injuries.away.join(', ')}</span></div>`:''}</div></div>
+    </div>
+  </div>`;
+
+  // 模块2
+  html += `
+  <div class="bg-card rounded-xl p-4 sm:p-6 mb-6 border border-gray-700">
+    <h3 class="text-lg font-bold mb-4">🔍 模块2: 深度基本面分析</h3>
+    <div class="grid sm:grid-cols-2 gap-4">
+      <div class="bg-primary/50 rounded-lg p-4 border-l-4 border-gold"><h4 class="font-bold mb-2">${homeTeam.flag} ${homeTeam.name}</h4><div class="text-xs sm:text-sm text-gray-300 space-y-2"><p><strong>战术打法:</strong> ${homeTeam.style}</p><p><strong>优势:</strong> ${homeTeam.strength}</p><p><strong>短板:</strong> ${homeTeam.weakness}</p><p><strong>综合评分:</strong> 进攻${homeTeam.attack}/10 · 防守${homeTeam.defense}/10</p></div></div>
+      <div class="bg-primary/50 rounded-lg p-4 border-l-4 border-blue-500"><h4 class="font-bold mb-2">${awayTeam.flag} ${awayTeam.name}</h4><div class="text-xs sm:text-sm text-gray-300 space-y-2"><p><strong>战术打法:</strong> ${awayTeam.style}</p><p><strong>优势:</strong> ${awayTeam.strength}</p><p><strong>短板:</strong> ${awayTeam.weakness}</p><p><strong>综合评分:</strong> 进攻${awayTeam.attack}/10 · 防守${awayTeam.defense}/10</p></div></div>
+    </div>
+    <div class="bg-primary/50 rounded-lg p-3 mt-4 text-xs text-gray-400"><span class="font-semibold text-white">🌍 赛事环境:</span> 举办地 ${m.venue} | 6月气温约22-30°C | ${awayTeam.name}存在旅途与时差影响 | ${m.home==='USA'||m.home==='CAN'||m.home==='MEX'?homeTeam.name+'拥有东道主优势':'中立场地'}</div>
+  </div>`;
+
+  // 模块3
+  if (aiPred) {
+    html += `
+    <div class="bg-card rounded-xl p-4 sm:p-6 mb-6 border border-gray-700 border-l-4 border-gold">
+      <h3 class="text-lg font-bold mb-4">🤖 模块3: AI赛事推演预测</h3>
+      <div class="mb-6"><h4 class="text-sm font-semibold mb-2">📈 胜平负概率分布</h4><div class="bg-primary/50 rounded-lg p-4"><canvas id="probChart" height="200"></canvas></div>
+        <div class="flex justify-around text-xs mt-2">
+          <span class="text-center">${homeTeam.name}胜<br><span class="text-lg font-bold text-gold">${aiPred.winProb.home}%</span></span>
+          <span class="text-center">平局<br><span class="text-lg font-bold text-gray-400">${aiPred.winProb.draw}%</span></span>
+          <span class="text-center">${awayTeam.name}胜<br><span class="text-lg font-bold text-blue-400">${aiPred.winProb.away}%</span></span></div></div>
+      <div class="grid sm:grid-cols-2 gap-4 mb-4">
+        <div class="bg-green-900/30 rounded-lg p-4 border border-green-700 text-center"><div class="text-xs text-green-400 mb-1">⭐ 主推预测比分</div><div class="text-3xl font-black text-white">${aiPred.mainPrediction.home} - ${aiPred.mainPrediction.away}</div></div>
+        <div class="bg-yellow-900/30 rounded-lg p-4 border border-yellow-700 text-center"><div class="text-xs text-yellow-400 mb-1">🛡️ 次防冷比分</div><div class="text-3xl font-black text-white">${aiPred.altPrediction.home} - ${aiPred.altPrediction.away}</div></div></div>
+      <div class="grid sm:grid-cols-3 gap-3 mb-4 text-center">
+        <div class="bg-primary/50 rounded-lg p-3"><div class="text-xs text-gray-400">⚽ 全场总进球预判</div><div class="text-lg font-bold ${aiPred.totalGoals.prediction.includes('大')?'text-green-400':'text-red-400'}">${aiPred.totalGoals.prediction}</div><div class="text-xs text-gray-500">置信度: ${aiPred.totalGoals.confidence}</div></div>
+        <div class="bg-primary/50 rounded-lg p-3"><div class="text-xs text-gray-400">🎯 预期进球(xG)</div><div class="text-sm">${homeTeam.name}: <span class="font-bold text-gold">${aiPred.xg.home}</span></div><div class="text-sm">${awayTeam.name}: <span class="font-bold text-blue-400">${aiPred.xg.away}</span></div></div>
+        <div class="bg-primary/50 rounded-lg p-3"><div class="text-xs text-gray-400">🤝 双方都能破门?</div><div class="text-lg font-bold ${aiPred.btts.prediction?'text-green-400':'text-red-400'}">${aiPred.btts.prediction?'是 ✓':'否 ✗'}</div><div class="text-xs text-gray-500">置信度: ${aiPred.btts.confidence}</div></div></div>
+      <div class="bg-primary/50 rounded-lg p-4"><h4 class="text-sm font-semibold mb-2">📝 完整逻辑推演</h4><pre class="text-xs sm:text-sm text-gray-300 whitespace-pre-wrap font-sans leading-relaxed">${aiPred.reasoning}</pre></div>
+      <div class="text-xs text-red-400 mt-3 text-center">⚠️ 以上预测基于AI推演, 不代表真实赛果, 仅供娱乐参考</div></div>`;
+    setTimeout(() => drawProbChart(aiPred.winProb, homeTeam.name, awayTeam.name), 100);
+  } else {
+    html += `<div class="bg-card rounded-xl p-6 mb-6 border border-gray-700 text-center"><h3 class="text-lg font-bold mb-2">🤖 模块3: AI赛事推演预测</h3><p class="text-gray-500">该场比赛暂无AI预测数据</p><p class="text-xs text-gray-600 mt-1">淘汰赛对阵确定后将自动生成预测</p></div>`;
+  }
+
+  container.innerHTML = html;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function drawProbChart(prob, homeName, awayName) {
+  const canvas = document.getElementById('probChart');
+  if (!canvas) return;
+  const existing = Chart.getChart(canvas);
+  if (existing) existing.destroy();
+  new Chart(canvas, {
+    type:'bar',
+    data:{
+      labels:[homeName+'胜','平局',awayName+'胜'],
+      datasets:[{label:'概率(%)',data:[prob.home,prob.draw,prob.away],backgroundColor:['#f0c040','#718096','#3182ce'],borderColor:['#d4a820','#4a5568','#2b6cb0'],borderWidth:1,borderRadius:6,barThickness:50}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`概率: ${ctx.raw}%`}}},
+      scales:{
+        y:{beginAtZero:true,max:100,ticks:{callback:v=>v+'%',color:'#a0aec0'},grid:{color:'#2d3748'}},
+        x:{ticks:{color:'#e2e8f0',font:{size:12}},grid:{display:false}}
+      }
+    }
+  });
+}
+
+function renderGroups() {
+  const standings = initGroupStandings();
+  const container = document.getElementById('groups-content');
+  let html = '';
+  for (let g of GROUP_NAMES) {
+    const s = standings[g];
+    html += `<div class="bg-card rounded-xl p-4 border border-gray-700"><h4 class="font-bold text-gold mb-3">${g}组</h4><div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="border-b border-gray-700 text-gray-400"><th class="text-left py-1 pr-2">球队</th><th class="px-1">赛</th><th class="px-1">胜</th><th class="px-1">平</th><th class="px-1">负</th><th class="px-1">进</th><th class="px-1">失</th><th class="px-1">差</th><th class="pl-1 font-bold">分</th></tr></thead><tbody>${s.map((row,i)=>{const t=TEAM_MAP[row.id];return`<tr class="border-b border-gray-800 ${i<2?'bg-green-900/20':''}${i===2?'bg-yellow-900/10':''}"><td class="py-1.5 pr-2"><span class="mr-1">${t?.flag||''}</span>${t?.name||row.id}</td><td class="text-center px-1">${row.played}</td><td class="text-center px-1">${row.won}</td><td class="text-center px-1">${row.drawn}</td><td class="text-center px-1">${row.lost}</td><td class="text-center px-1">${row.gf}</td><td class="text-center px-1">${row.ga}</td><td class="text-center px-1">${row.gd}</td><td class="text-center pl-1 font-bold text-gold">${row.pts}</td></tr>`}).join('')}</tbody></table></div><div class="text-xs text-gray-500 mt-2">🟢 前二直接晋级 · 🟡 第三待比最佳8名</div></div>`;
+  }
+  container.innerHTML = html;
+}
+
+function renderTeams(filter='') {
+  const container = document.getElementById('teams-grid');
+  let teams = [...TEAMS];
+  if (filter) {
+    const q = filter.toLowerCase();
+    teams = teams.filter(t => t.name.includes(q) || t.en.toLowerCase().includes(q) || t.conf.includes(q.toUpperCase()));
+  }
+  container.innerHTML = teams.map(t => `
+    <div class="bg-card rounded-xl p-4 border border-gray-700 hover:border-accent transition cursor-pointer" onclick="showTeamModal('${t.id}')">
+      <div class="flex items-center gap-3 mb-2"><span class="text-3xl">${t.flag}</span><div><div class="font-bold text-sm">${t.name}</div><div class="text-xs text-gray-400">${t.en} · #${t.fifa}</div></div></div>
+      <div class="text-xs text-gray-500 space-y-0.5"><div>⭐ ${t.starPlayers}</div><div>📋 ${t.formation} · ${t.coach}</div><div class="flex gap-2 mt-1"><span class="bg-accent/30 text-green-400 px-1.5 py-0.5 rounded text-xs">攻${t.attack}</span><span class="bg-blue-900/30 text-blue-400 px-1.5 py-0.5 rounded text-xs">防${t.defense}</span></div></div></div>`).join('');
+}
+
+function showTeamModal(teamId) {
+  const t = TEAM_MAP[teamId];
+  if (!t) return;
+  let modal = document.getElementById('team-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'team-modal';
+    modal.className = 'modal-overlay';
+    modal.onclick = function(e) { if (e.target===modal) modal.classList.remove('show'); };
+    document.body.appendChild(modal);
+  }
+  modal.innerHTML = `<div class="modal-content">
+    <div class="flex items-center gap-4 mb-4"><span class="text-5xl">${t.flag}</span><div><h3 class="text-xl font-bold">${t.name} <span class="text-sm font-normal text-gray-400">${t.en}</span></h3><p class="text-sm text-gray-400">FIFA排名 #${t.fifa} · ${t.conf}</p></div></div>
+    <div class="grid grid-cols-2 gap-3 text-sm">
+      <div class="bg-primary/50 rounded-lg p-3"><span class="text-gray-400">主帅</span><br><span class="font-semibold">${t.coach}</span></div>
+      <div class="bg-primary/50 rounded-lg p-3"><span class="text-gray-400">常用阵型</span><br><span class="font-semibold">${t.formation}</span></div>
+      <div class="bg-primary/50 rounded-lg p-3 col-span-2"><span class="text-gray-400">核心球员</span><br><span class="font-semibold">${t.starPlayers}</span></div>
+      <div class="bg-primary/50 rounded-lg p-3 col-span-2"><span class="text-gray-400">战术风格</span><br><span class="font-semibold">${t.style}</span></div>
+      <div class="bg-primary/50 rounded-lg p-3"><span class="text-gray-400">优势</span><br><span class="font-semibold text-green-400">${t.strength}</span></div>
+      <div class="bg-primary/50 rounded-lg p-3"><span class="text-gray-400">短板</span><br><span class="font-semibold text-red-400">${t.weakness}</span></div>
+      <div class="bg-primary/50 rounded-lg p-3"><span class="text-gray-400">场均进球</span><br><span class="font-bold text-gold text-lg">${t.avgGoals}</span></div>
+      <div class="bg-primary/50 rounded-lg p-3"><span class="text-gray-400">场均失球</span><br><span class="font-bold text-red-400 text-lg">${t.avgConcede}</span></div>
+    </div>
+    <button onclick="document.getElementById('team-modal').classList.remove('show')" class="mt-4 w-full bg-gray-700 hover:bg-gray-600 text-white py-2 rounded-lg text-sm">关闭</button></div>`;
+  modal.classList.add('show');
+}
+
+function initMyPicks() {
+  const select = document.getElementById('pick-match');
+  if (!select) return;
+  const matches = MATCHES.filter(m => m.home && m.away && m.stage==='小组赛');
+  select.innerHTML = '<option value="">选择比赛...</option>' + matches.map(m => {
+    const h = TEAM_MAP[m.home], a = TEAM_MAP[m.away];
+    return `<option value="${m.id}">${h?.name||m.home} vs ${a?.name||m.away} · ${m.date}</option>`;
+  }).join('');
+  renderPickRecords();
+}
+
+function submitPick() {
+  const matchId = document.getElementById('pick-match').value;
+  const homeScore = parseInt(document.getElementById('pick-home').value);
+  const awayScore = parseInt(document.getElementById('pick-away').value);
+  if (!matchId || isNaN(homeScore) || isNaN(awayScore)) { alert('请完整填写比赛和比分'); return; }
+  const picks = JSON.parse(localStorage.getItem('wc2026_picks') || '[]');
+  picks.push({matchId:parseInt(matchId),homeScore,awayScore,time:new Date().toLocaleString('zh-CN')});
+  localStorage.setItem('wc2026_picks', JSON.stringify(picks));
+  document.getElementById('pick-home').value = '';
+  document.getElementById('pick-away').value = '';
+  renderPickRecords();
+}
+
+function renderPickRecords() {
+  const container = document.getElementById('pick-records');
+  if (!container) return;
+  const picks = JSON.parse(localStorage.getItem('wc2026_picks') || '[]');
+  if (picks.length===0) { container.innerHTML = '<p class="text-gray-500">暂无预测记录，快去提交你的第一个预测吧！</p>'; return; }
+  container.innerHTML = picks.reverse().map((p,i) => {
+    const m = MATCHES.find(x => x.id===p.matchId);
+    const h = m ? (TEAM_MAP[m.home]?.name || m.home) : '?';
+    const a = m ? (TEAM_MAP[m.away]?.name || m.away) : '?';
+    return `<div class="bg-primary/50 rounded-lg p-2 mb-2 flex justify-between items-center text-xs"><span>${h} <b>${p.homeScore}-${p.awayScore}</b> ${a}</span><span class="text-gray-500">${p.time}</span><button onclick="deletePick(${picks.length-1-i})" class="text-red-400 hover:text-red-300">🗑️</button></div>`;
+  }).join('');
+}
+
+function deletePick(index) {
+  const picks = JSON.parse(localStorage.getItem('wc2026_picks') || '[]');
+  picks.splice(index, 1);
+  localStorage.setItem('wc2026_picks', JSON.stringify(picks));
+  renderPickRecords();
+}
+
+function navigateTo(pageName) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById('page-' + pageName);
+  if (target) target.classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.querySelector(`[data-page="${pageName}"]`);
+  if (btn) btn.classList.add('active');
+  if (pageName==='schedule') renderSchedule();
+  else if (pageName==='groups') renderGroups();
+  else if (pageName==='teams') renderTeams();
+  else if (pageName==='mypick') initMyPicks();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function init() {
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => navigateTo(btn.dataset.page));
+  });
+  document.getElementById('filter-stage')?.addEventListener('change', function() {
+    renderSchedule(this.value, document.getElementById('filter-status').value);
+  });
+  document.getElementById('filter-status')?.addEventListener('change', function() {
+    renderSchedule(document.getElementById('filter-stage').value, this.value);
+  });
+  document.getElementById('team-search')?.addEventListener('input', function() {
+    renderTeams(this.value);
+  });
+  renderSchedule();
+  console.log('⚽ 2026美加墨世界杯预测中心已就绪 (FIFA官方赛程)');
+  console.log('📊 '+TEAMS.length+'支球队, '+MATCHES.length+'场比赛');
+  console.log('✅ 已完赛: 墨西哥2-0南非, 韩国2-1捷克');
+  console.log('⏰ 今日: 加拿大vs波黑(15:00ET), 美国vs巴拉圭(21:00ET)');
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+
+</body>
+</html>
